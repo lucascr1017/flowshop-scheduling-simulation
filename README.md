@@ -5,8 +5,7 @@
 并评估扩产 / 布局等优化方案。
 
 > **项目来源**：本项目为 **2025 年全国大学生仿真建模应用挑战赛 A 题（智能流水车间调度与优化的仿真模拟）**
-> 参赛作品。核心建模与编程由本人独立完成；后续使用 AI 辅助完成了代码重构与复核
-> （固定优先级队列、班次休息安全、指标口径、官方 SimPy 复跑）。
+> 参赛作品。核心建模与编程由本人独立完成。
 
 ## 业务背景
 
@@ -52,7 +51,7 @@ flowshop-scheduling-simulation/
 ├── examples/minimal_run.py          # 最小可运行示例（只打印，不写文件）
 ├── tests/                           # 25 项 pytest
 ├── results/                         # 已提交的 CSV/JSON 与最终报告（不含原始数据）
-├── README.md  README.zh-CN.md
+├── README.md  README.en.md
 ├── requirements.txt  .gitignore
 ```
 

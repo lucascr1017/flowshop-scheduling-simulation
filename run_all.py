@@ -1,5 +1,8 @@
 # -*- coding: utf-8 -*-
-"""一键运行 v5 全量实验：Q1 / Q2 / Q3 / 资源语义敏感性，并写出 run_meta.json。"""
+"""一键运行 v5 全量实验：Q1 / Q2 / Q3 / 场景 C / 资源语义敏感性，并写出 run_meta.json。
+
+所有产物仅写入 ``outputs/v5/``；``results/`` 下已提交的实验结果不会被触碰。
+"""
 from __future__ import annotations
 
 import json
@@ -17,7 +20,6 @@ if str(HERE) not in sys.path:
 import q1_baseline_bottleneck_v4 as q1
 import q2_dynamic_scheduling_v4 as q2
 import q3_optimization_scenarios_v4 as q3
-import resource_semantics_sensitivity_v4 as sens
 import scenario_c_test_supply as sc
 import semantics_sensitivity_v5 as sem
 
@@ -43,16 +45,23 @@ def main():
     durations["q3"] = time.time() - t0
 
     t0 = time.time()
-    r4 = sens.main()
-    durations["sensitivity"] = time.time() - t0
-
-    t0 = time.time()
     sc.main()
     durations["scenario_c"] = time.time() - t0
 
     t0 = time.time()
-    sem.main()
+    sem_df = sem.main()
     durations["semantics"] = time.time() - t0
+
+    # semantics_sensitivity_v5.main() 返回 DataFrame（列：对照项 / 核心瓶颈 /
+    # 平均流动时间(s) / 核心瓶颈队列），这里直接据此生成摘要字段。
+    sensitivity_rows = {
+        str(row["对照项"]): {
+            "核心瓶颈": str(row["核心瓶颈"]),
+            "平均流动时间(s)": float(row["平均流动时间(s)"]),
+            "核心瓶颈队列": float(row["核心瓶颈队列"]),
+        }
+        for _, row in sem_df.iterrows()
+    }
 
     meta = {
         "simpy_version": simpy.__version__,
@@ -71,7 +80,7 @@ def main():
         "q3_ae_flow_mean": float(r3["ae_summary"].loc[r3["ae_summary"]["指标"] == "ae_flow", "均值"].iloc[0]),
         "q3_ae_flow_std": float(r3["ae_summary"].loc[r3["ae_summary"]["指标"] == "ae_flow", "标准差"].iloc[0]),
         "q3_ae_delta_flow_mean": float(r3["ae_summary"].loc[r3["ae_summary"]["指标"] == "delta_flow", "均值"].iloc[0]),
-        "sensitivity_rows": r4["summary"].set_index("口径")[["核心瓶颈", "最优调度策略"]].to_dict("index"),
+        "sensitivity_rows": sensitivity_rows,
     }
     (OUT / "run_meta.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
     print("\n=== 运行汇总 ===")

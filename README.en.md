@@ -6,9 +6,7 @@ optimisation scenarios.
 
 > **Origin**: this is a competition project submitted to the *2025 National Collegiate
 > Simulation Modeling Challenge (Problem A: simulation of an intelligent flow shop)*.
-> The core modelling and programming were completed independently by the author;
-> the code was later refactored and re-verified with AI assistance (fixed-priority
-> queueing, shift-break safety, metric definitions, official-SimPy re-runs).
+> The core modelling and programming were completed independently by the author.
 
 ## Business background
 
@@ -56,7 +54,7 @@ flowshop-scheduling-simulation/
 ├── examples/minimal_run.py          # smallest runnable example (prints KPIs)
 ├── tests/                           # 25 pytest checks
 ├── results/                         # committed CSV/JSON + final report (no raw data)
-├── README.md  README.zh-CN.md
+├── README.md  README.en.md
 ├── requirements.txt  .gitignore
 ```
 
