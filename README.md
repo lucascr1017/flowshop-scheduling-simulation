@@ -1,138 +1,121 @@
-# Flow-Shop Scheduling & Bottleneck Simulation
+# 流水车间调度与瓶颈仿真
+[简体中文](README.md) | [English](README.en.md)
 
-A discrete-event simulation of a 14-station remote-control assembly line, used to
-identify bottlenecks, compare dispatching rules, and evaluate resource / layout
-optimisation scenarios.
+对一个由 14 道工序组成的遥控器总装线进行离散事件仿真，用于识别瓶颈、比较派工策略，
+并评估扩产 / 布局等优化方案。
 
-> **Origin**: this is a competition project submitted to the *2025 National Collegiate
-> Simulation Modeling Challenge (Problem A: simulation of an intelligent flow shop)*.
-> The core modelling and programming were completed independently by the author;
-> the code was later refactored and re-verified with AI assistance (fixed-priority
-> queueing, shift-break safety, metric definitions, official-SimPy re-runs).
+> **项目来源**：本项目为 **2025 年全国大学生仿真建模应用挑战赛 A 题（智能流水车间调度与优化的仿真模拟）**
+> 参赛作品。核心建模与编程由本人独立完成；后续使用 AI 辅助完成了代码重构与复核
+> （固定优先级队列、班次休息安全、指标口径、官方 SimPy 复跑）。
 
-## Business background
+## 业务背景
 
-A remote-control plant runs a 14-operation assembly line with 33 direct workers,
-8 test computers, 2 screw machines and 1 hot-air sealer. Orders arrive over time,
-the shop works in shifts (break 3600–3900 s of a 6000 s horizon), and management needs
-answers to three questions: where is the bottleneck, which dispatching rule protects
-urgent orders, and which capacity investment actually reduces flow time.
+遥控器工厂有一条 14 道工序的总装线，直接生产人员 33 人，配备 8 台测试电脑、2 台螺丝机、
+1 台热风机。订单陆续到达，生产按班次进行（6000 s 仿真窗口中的 3600–3900 s 为休息），
+管理者需要回答三个问题：瓶颈在哪、哪种派工规则能保障急单、扩什么资源才能真正降低流动时间。
 
-## Tech stack
+## 技术栈
 
-- Python 3.10+ (validated on 3.12)
-- **SimPy 4.1.1** (official wheel; no compatibility shim)
-- pandas / NumPy for result aggregation
-- pytest for automated checks
+- Python 3.10+（在 3.12 上验证）
+- **SimPy 4.1.1**（官方安装包，无自制兼容层）
+- pandas / NumPy 用于结果汇总
+- pytest 自动化测试
 
-## Model architecture
+## 模型架构
 
-`flowshop_core.py` implements the whole model:
+核心全部在 `flowshop_core.py`：
 
-| Component | Role |
+| 组件 | 作用 |
 |---|---|
-| `CaseConfig` | Scenario parameters (process time, parallel positions, worker need, buffers, shift, maintenance/micro-stops, rework, transport) |
-| `DynamicPriorityBuffer` | Capacity-limited queue whose priority key is **recomputed at dequeue** (FIFO / EDD / SLACK / CR / PR_CR) |
-| `ShopFloor` | Resources (worker pool, test computers, screw machines, hot-air sealer), server processes, shift-break / maintenance handling |
-| `ShopFloor.server()` | Break-window-safe acquisition: no new start inside [3600, 3900), no item pulled out of a buffer during a break, no device held idle through a break; jobs already started continue across the break |
-| `run_case()` | Runs one scenario to `T_SIM=6000 s`, returns KPIs (throughput, on-time rate, flow time, utilisation, queues, wait, rework metrics) |
-| `compute_bottleneck_scores()` | Weighted multi-criteria score (waiting / utilisation / queue / processing time / staffing) |
+| `CaseConfig` | 场景参数（加工时间、并行工位、每件人数、缓冲区、班次、维护/微停、返工、搬运） |
+| `DynamicPriorityBuffer` | 有容量限制的队列，**出队时按当前时刻重算优先级**（FIFO / EDD / SLACK / CR / PR_CR） |
+| `ShopFloor` | 资源（工人池、测试电脑、螺丝机、热风机）、工位进程、班次/维护处理 |
+| `ShopFloor.server()` | 休息窗安全取件：`[3600, 3900)` 内零新开工、不提前抽空缓冲区、不持设备空等；已开工工件跨休息继续 |
+| `run_case()` | 单场景运行到 `T_SIM=6000 s`，输出吞吐、准交率、流动时间、利用率、队列、等待、返工等指标 |
+| `compute_bottleneck_scores()` | 多指标加权瓶颈评分（等待/利用率/队列/加工时间/人力） |
 
-Scenario scripts: `q1_baseline_bottleneck_v4.py`, `q2_dynamic_scheduling_v4.py`,
-`q3_optimization_scenarios_v4.py`, `scenario_c_test_supply.py`,
-`semantics_sensitivity_v5.py`, orchestrated by `run_all.py`.
+场景脚本：`q1_baseline_bottleneck_v4.py`、`q2_dynamic_scheduling_v4.py`、
+`q3_optimization_scenarios_v4.py`、`scenario_c_test_supply.py`、
+`semantics_sensitivity_v5.py`，由 `run_all.py` 一键串联。
 
-## Repository layout
+## 目录结构
 
 ```
 flowshop-scheduling-simulation/
-├── flowshop_core.py                 # simulation model (single source of truth)
-├── q1_baseline_bottleneck_v4.py     # Q1: baseline + 14-operation bottleneck ranking
-├── q2_dynamic_scheduling_v4.py      # Q2: FIFO / EDD / SLACK / CR / PR_CR
-├── q3_optimization_scenarios_v4.py  # Q3: C1 / C2 / WIPCap / D / E scenarios
-├── scenario_c_test_supply.py        # Scenario C: test-resource re-allocation
-├── semantics_sensitivity_v5.py      # P04 / P10 / P12-P13 / P14 semantics checks
-├── run_all.py                       # one-command reproduction
-├── examples/minimal_run.py          # smallest runnable example (prints KPIs)
-├── tests/                           # 25 pytest checks
-├── results/                         # committed CSV/JSON + final report (no raw data)
+├── flowshop_core.py                 # 仿真模型（唯一事实来源）
+├── q1_baseline_bottleneck_v4.py     # 问题一：基线 + 14 工序瓶颈排名
+├── q2_dynamic_scheduling_v4.py      # 问题二：五类派工策略
+├── q3_optimization_scenarios_v4.py  # 问题三：C1 / C2 / WIPCap / D / E
+├── scenario_c_test_supply.py        # 场景 C：测试资源调配
+├── semantics_sensitivity_v5.py      # P04 / P10 / P12-P13 / P14 语义核查
+├── run_all.py                       # 一键复现
+├── examples/minimal_run.py          # 最小可运行示例（只打印，不写文件）
+├── tests/                           # 25 项 pytest
+├── results/                         # 已提交的 CSV/JSON 与最终报告（不含原始数据）
 ├── README.md  README.zh-CN.md
 ├── requirements.txt  .gitignore
 ```
 
-## How to run
+## 运行方法
 
 ```bash
 python -m venv .venv && .venv/Scripts/activate     # Windows
 pip install -r requirements.txt
 
-# 1) tests (no files written)
+# 1) 测试（不写文件）
 python -m pytest tests -q -p no:cacheprovider
 
-# 2) minimal example (one case, prints KPIs, writes nothing)
+# 2) 最小示例（跑一个基线场景并打印指标，不写文件）
 python examples/minimal_run.py
 
-# 3) full experiment suite (~25 s; overwrites outputs/ only)
+# 3) 全量实验（约 25 秒，只覆盖 outputs/）
 python run_all.py
 
-# 4) individual stages
+# 4) 单独运行
 python scenario_c_test_supply.py
 python semantics_sensitivity_v5.py
 ```
 
-All scripts resolve outputs relative to their own location; no absolute paths are
-hard-coded.
+所有脚本的输出路径都相对于脚本自身解析，**没有硬编码绝对路径**。
 
-## Key results (official SimPy 4.1.1)
+## 核心结果（官方 SimPy 4.1.1）
 
-| Item | Result |
+| 项目 | 结果 |
 |---|---|
-| Baseline (Q1) | 241 pieces / 6000 s, on-time 90.0%, worker utilisation 15.15% |
-| Core bottleneck | P13 heat-sealing (score 1.000, utilisation 26.4%, mean queue 1.23) |
-| Output interval | mean inter-completion interval **10.52 s/piece** (not a steady-state full-load takt); 6000 s window ratio 24.90 s/piece |
-| Dispatching (Q2) | FIFO / EDD / SLACK / CR / PR_CR are **statistically identical** here: 253 pieces, on-time 90.9%, flow 305.43 s; O11 completes at 2004.3 s (due 2400 s) |
-| Capacity +1 (A-C1) | mean flow 307.62 → **259.32 s (−15.7%)** |
-| Process time −20% (A-C2) | 263.80 s (−14.2%) |
-| B-C1 | 305.43 → **264.27 s (−13.5%)** |
-| Transport enabled (A-D) | 1227.62 s (+920 s, matches 23 m / 0.025 m·s⁻¹) |
-| Transport distance −20% | 1043.62 s (−15.0%) |
-| Maintenance + micro-stop + rework (A-E, 20 paired seeds) | 328.53 ± 10.16 s; **7.05 ± 2.65 reworked units**, first-pass yield 97.07% |
-| Scenario C (test resources) | no effect in the 33-position model (P07 is not the bottleneck); +6.2% flow under the legacy "8 workers per test station" semantics |
+| 基线（Q1） | 6000 s 完成 241 件，准交率 90.0%，人员利用率 15.15% |
+| 核心瓶颈 | P13 热封（评分 1.000，利用率 26.4%，平均队列 1.23） |
+| 产出间隔 | 相邻完工间隔均值 **10.52 s/件**（不是稳定满负荷节拍）；6000 s 窗口折算 24.90 s/件 |
+| 调度（Q2） | FIFO / EDD / SLACK / CR / PR_CR **完全并列**：253 件、准交率 90.9%、流动 305.43 s；O11 于 2004.3 s 完工（交期 2400 s） |
+| 瓶颈 +1 工位（A-C1） | 平均流动 307.62 → **259.32 s（−15.7%）** |
+| 瓶颈时间 −20%（A-C2） | 263.80 s（−14.2%） |
+| B-C1 | 305.43 → **264.27 s（−13.5%）** |
+| 启用搬运（A-D） | 1227.62 s（+920 s，与 23 m ÷ 0.025 m·s⁻¹ 吻合） |
+| 搬运距离 −20% | 1043.62 s（−15.0%） |
+| 维护+微停+返工（A-E，20 组配对种子） | 328.53 ± 10.16 s；真实返工 **7.05 ± 2.65 件**，一次合格率 97.07% |
+| 场景 C（测试资源） | 33 工位主模型下无影响（P07 非瓶颈）；论文口径下流动 +6.2% |
 
-Additional semantics checks (same model, changed interpretation only):
-P04 cooperative crew +58% flow; P10 single station ×3 workers +276% flow (bottleneck
-moves back to P10); P12+P13 sharing one hot-air machine +41% flow; P14 = 3.1 s −0.20 s.
+语义敏感性（主模型不变，仅换解释）：P04 按协同口径 +58%；P10 按单工位×3 人 +276%
+（瓶颈回到 P10）；P12+P13 共享热风机 +41%；P14 取 3.1 s 仅 −0.20 s。
 
-## Assumptions & limitations
+## 假设与局限
 
-- **33-position interpretation**: the main model treats the statement's staffing column
-  as parallel staffed positions (P04 = 4, P10 = 3, P07 = 8), consistent with the
-  reference thesis (Luo Junjun, 2016, Tables 5.4/5.5). Under this interpretation P13 is
-  the bottleneck.
-- **P12/P13 hot-air machine**: the statement lists one machine but does not define the
-  sharing rule; the main model gives it to P13 only (P12 uses its own fixture). The
-  shared version is reported as a sensitivity check.
-- **P10 batch service**: the statement says the inspector "takes two remotes at once";
-  the main model uses 3 parallel stations instead of batch service. Batch capacity
-  (2 units / 15.3 s = 7.65 s/unit) is only reported analytically.
-- **P14 processing time**: the statement's text says 3.3 s while Table 1 says 3.1 s;
-  the main model keeps 3.3 s and reports the 3.1 s sensitivity (−0.20 s).
-- Scenario D is approximated by "transport enabled / distance −20%", not a strict
-  straight-vs-U layout switch. Maintenance is applied to P12 only. The scenario-C
-  "+1 test computer" variant was not run.
-- No personal data, credentials or raw competition data are included: all inputs are
-  problem constants embedded in the code.
+- **33 工位口径**：主模型把赛题“人力”列解释为并行工位数（P04=4、P10=3、P07=8），
+  与参考文献（罗俊俊，2016，表 5.4/表 5.5）一致；该口径下瓶颈为 P13。
+- **P12/P13 热风机**：赛题只给 1 台但未明确共享规则；主模型让 P13 独占（P12 用自带治具），
+  共享口径作为敏感性对照。
+- **P10 批量服务**：赛题写“同时取回两个遥控器”，主模型未实现批量，按 3 个并行工位建模；
+  批量容量（2 件/15.3 s = 7.65 s/件）只做解析说明。
+- **P14 时间**：赛题正文 3.3 s 与表 1 的 3.1 s 冲突，主模型保留 3.3 s，并给出 3.1 s 敏感性。
+- 场景 D 以“启用搬运/距离 −20%”近似布局优化，不是严格直线 vs U 型切换；维护只施加于 P12；
+  场景 C 的“增加 1 台测试电脑”未单独运行。
+- 仓库不含个人数据、密钥或竞赛原始数据，模型输入全部是题目常量。
 
-## Personal contribution
+## 个人贡献
 
-- Independently built the discrete-event model, the bottleneck scoring and all scenario
-  experiments for the competition submission.
-- Later refactored the code (dynamic priority buffer, break-window-safe resource
-  acquisition, metric definitions) and re-validated every result with the **official
-  SimPy 4.1.1**, adding 25 automated tests; the refactor and verification were
-  AI-assisted.
+- 独立完成竞赛作品的离散事件模型、瓶颈评分与全部场景实验；
+- 后续完成代码重构（动态优先级缓冲、休息窗安全资源获取、指标口径）并用**官方 SimPy 4.1.1**
+  复跑全部结果，补充 25 项自动化测试；重构与复核过程有 AI 辅助。
 
-## License
+## 许可
 
-No license is granted for the competition statement or third-party references.
-Code in this repository is shared for portfolio purposes.
+赛题原文与第三方参考文献的版权归各自权利人所有；本仓库代码仅用于作品集展示。
