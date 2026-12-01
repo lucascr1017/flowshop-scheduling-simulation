@@ -1,0 +1,34 @@
+{
+  "simpy_version": "4.1.1",
+  "simpy_file": "site-packages/simpy/__init__.py",
+  "python": "3.12.4",
+  "platform": "Windows",
+  "durations_s": {
+    "q1": 0.16751837730407715,
+    "q2": 0.9474215507507324,
+    "q3": 10.926510572433472,
+    "sensitivity": 4.270915746688843,
+    "baseline": 5.3
+  },
+  "q1_core_op": 13,
+  "q1_core_score": 1.0,
+  "q1_throughput": 241,
+  "q1_on_time": 0.9,
+  "q1_avg_flow": 307.61999999999904,
+  "q2_best_policy": "EDD",
+  "q3_core_a": 13,
+  "q3_core_b": 13,
+  "q3_ae_flow_mean": 328.5297027802486,
+  "q3_ae_flow_std": 10.15736020596925,
+  "q3_ae_delta_flow_mean": 20.90970278024958,
+  "sensitivity_rows": {
+    "原论文口径(P07每工位8人)": {
+      "核心瓶颈": "P10(外观检验)",
+      "最优调度策略": "EDD"
+    },
+    "工位均分口径(P07每工位1人)": {
+      "核心瓶颈": "P13",
+      "最优调度策略": "EDD"
+    }
+  }
+}
